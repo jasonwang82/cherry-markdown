@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>在线文档编辑器 - Cherry Markdown</title>
+  <link rel="stylesheet" type="text/css" href="./dist/cherry-markdown.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+    integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .app-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 40px);
+    }
+
+    .app-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .app-header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .app-header .logo {
+      width: 32px;
+      height: 32px;
+      background: white;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: #667eea;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: white;
+      color: #667eea;
+    }
+
+    .btn-secondary:hover {
+      background: #f5f5f5;
+      transform: translateY(-2px);
+    }
+
+    .app-content {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #markdown-container {
+      flex: 1;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .status-bar {
+      background: #f8f9fa;
+      padding: 12px 30px;
+      border-top: 1px solid #e9ecef;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #6c757d;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #28a745;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    .welcome-message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: #6c757d;
+      z-index: 1000;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      max-width: 500px;
+    }
+
+    .welcome-message h2 {
+      color: #667eea;
+      margin-bottom: 12px;
+    }
+
+    .welcome-message p {
+      line-height: 1.6;
+      margin-bottom: 8px;
+    }
+
+    .welcome-message.hidden {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+
+      .app-container {
+        height: calc(100vh - 20px);
+        border-radius: 8px;
+      }
+
+      .app-header {
+        padding: 15px 20px;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .app-header h1 {
+        font-size: 20px;
+      }
+
+      .header-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .btn {
+        flex: 1;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="app-header">
+      <h1>
+        <span class="logo">📝</span>
+        <span>在线文档编辑器</span>
+      </h1>
+      <div class="header-actions">
+        <button class="btn btn-primary" onclick="saveDocument()">
+          <span>💾</span>
+          <span>保存</span>
+        </button>
+        <button class="btn btn-primary" onclick="exportDocument()">
+          <span>📤</span>
+          <span>导出</span>
+        </button>
+        <button class="btn btn-secondary" onclick="newDocument()">
+          <span>➕</span>
+          <span>新建</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="app-content">
+      <div id="markdown-container"></div>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-item">
+        <span class="status-dot"></span>
+        <span>已就绪</span>
+      </div>
+      <div class="status-item">
+        <span id="word-count">0 字</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/echarts@4.6.0/dist/echarts.js"></script>
+  <script src="./dist/cherry-markdown.js"></script>
+  <script>
+    // 默认文档内容
+    const defaultContent = `# 欢迎使用在线文档编辑器
+
+这是一个基于 **Cherry Markdown** 构建的在线文档编辑应用。
+
+## 功能特性
+
+### ✨ 丰富的编辑功能
+- **实时预览**：所见即所得的编辑体验
+- **语法高亮**：支持多种编程语言代码高亮
+- **数学公式**：支持 LaTeX 数学公式渲染
+- **表格编辑**：可视化表格编辑工具
+- **图表支持**：支持 Mermaid 流程图和 ECharts 图表
+
+### 📝 Markdown 语法支持
+- 标题、列表、引用
+- 代码块、行内代码
+- 链接、图片、视频
+- 表格、任务列表
+- 数学公式（MathJax/Katex）
+
+## 快速开始
+
+### 基本语法示例
+
+\`\`\`javascript
+// 这是一个代码块示例
+function hello() {
+  console.log('Hello, Cherry Markdown!');
+}
+\`\`\`
+
+### 数学公式示例
+
+行内公式：$E = mc^2$
+
+块级公式：
+$$
+\\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi}
+$$
+
+### 表格示例
+
+| 功能 | 状态 | 说明 |
+|------|------|------|
+| 实时预览 | ✅ | 支持 |
+| 代码高亮 | ✅ | 支持 |
+| 数学公式 | ✅ | 支持 |
+| 图表渲染 | ✅ | 支持 |
+
+## 使用提示
+
+1. **保存文档**：点击顶部工具栏的"保存"按钮
+2. **导出文档**：点击"导出"按钮可以导出为多种格式
+3. **新建文档**：点击"新建"按钮可以创建新文档
+
+---
+
+*开始编写你的文档吧！* 🚀
+`;
+
+    // 初始化 Cherry Markdown 编辑器
+    let cherryInstance = null;
+
+    function initEditor(content = defaultContent) {
+      const config = {
+        id: 'markdown-container',
+        value: content,
+        externals: {
+          echarts: window.echarts,
+        },
+        engine: {
+          global: {
+            urlProcessor(url, srcType) {
+              console.log('URL processed:', url, srcType);
+              return url;
+            },
+          },
+          syntax: {
+            codeBlock: {
+              theme: 'twilight',
+              wrap: true,
+              lineNumber: true,
+            },
+            table: {
+              enableChart: true,
+            },
+            mathBlock: {
+              engine: 'MathJax',
+              src: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js',
+            },
+            inlineMath: {
+              engine: 'MathJax',
+            },
+          },
+        },
+        toolbars: {
+          theme: 'dark',
+          showToolbar: true,
+          toolbar: [
+            'bold',
+            'italic',
+            'strikethrough',
+            '|',
+            'color',
+            'header',
+            '|',
+            'list',
+            {
+              insert: [
+                'image',
+                'audio',
+                'video',
+                'link',
+                'hr',
+                'br',
+                'code',
+                'formula',
+                'toc',
+                'table',
+                'line-table',
+                'bar-table',
+              ],
+            },
+            'graph',
+            'togglePreview',
+            'settings',
+            'export',
+          ],
+          bubble: ['bold', 'italic', 'underline', 'strikethrough', 'sub', 'sup', 'quote', '|', 'size', 'color'],
+          float: ['h1', 'h2', 'h3', '|', 'checklist', 'quote', 'quickTable', 'code'],
+        },
+        editor: {
+          defaultModel: 'edit&preview',
+          height: '100%',
+        },
+        previewer: {
+          dom: false,
+          className: 'cherry-markdown',
+          enablePreviewerBubble: true,
+        },
+        callback: {
+          afterChange: function(value) {
+            updateWordCount(value);
+            saveToLocalStorage(value);
+          },
+          afterInit: function() {
+            console.log('Cherry Markdown 初始化完成');
+            const savedContent = loadFromLocalStorage();
+            if (savedContent && savedContent !== defaultContent) {
+              cherryInstance.setValue(savedContent);
+            }
+            updateWordCount(cherryInstance.getValue());
+          },
+        },
+        locale: 'zh_CN',
+      };
+
+      cherryInstance = new Cherry(config);
+      return cherryInstance;
+    }
+
+    // 更新字数统计
+    function updateWordCount(content) {
+      const text = content.replace(/[#*`\[\]()!]/g, '').trim();
+      const wordCount = text.length;
+      const wordCountEl = document.getElementById('word-count');
+      if (wordCountEl) {
+        wordCountEl.textContent = `${wordCount} 字`;
+      }
+    }
+
+    // 保存到本地存储
+    function saveToLocalStorage(content) {
+      try {
+        localStorage.setItem('cherry-markdown-doc', content);
+      } catch (e) {
+        console.warn('无法保存到本地存储:', e);
+      }
+    }
+
+    // 从本地存储加载
+    function loadFromLocalStorage() {
+      try {
+        return localStorage.getItem('cherry-markdown-doc') || defaultContent;
+      } catch (e) {
+        console.warn('无法从本地存储加载:', e);
+        return defaultContent;
+      }
+    }
+
+    // 保存文档
+    function saveDocument() {
+      if (!cherryInstance) return;
+      
+      const content = cherryInstance.getValue();
+      saveToLocalStorage(content);
+      
+      // 创建下载链接
+      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `文档_${new Date().toISOString().slice(0, 10)}.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      showNotification('文档已保存！');
+    }
+
+    // 导出文档
+    function exportDocument() {
+      if (!cherryInstance) return;
+      
+      cherryInstance.export('pdf', {
+        fileName: `文档_${new Date().toISOString().slice(0, 10)}.pdf`,
+      });
+    }
+
+    // 新建文档
+    function newDocument() {
+      if (!cherryInstance) return;
+      
+      if (confirm('确定要新建文档吗？当前文档内容将被清空。')) {
+        cherryInstance.setValue(defaultContent);
+        localStorage.removeItem('cherry-markdown-doc');
+        showNotification('已创建新文档');
+      }
+    }
+
+    // 显示通知
+    function showNotification(message) {
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #28a745;
+        color: white;
+        padding: 12px 24px;
+        border-radius: 6px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        z-index: 10000;
+        animation: slideIn 0.3s ease;
+      `;
+      notification.textContent = message;
+      document.body.appendChild(notification);
+      
+      setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => {
+          document.body.removeChild(notification);
+        }, 300);
+      }, 2000);
+    }
+
+    // 添加动画样式
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideIn {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      @keyframes slideOut {
+        from {
+          transform: translateX(0);
+          opacity: 1;
+        }
+        to {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+
+    // 页面加载完成后初始化编辑器
+    window.addEventListener('DOMContentLoaded', function() {
+      const savedContent = loadFromLocalStorage();
+      initEditor(savedContent);
+    });
+
+    // 监听窗口大小变化
+    window.addEventListener('resize', function() {
+      if (cherryInstance) {
+        // 触发编辑器重新计算尺寸
+        setTimeout(() => {
+          const event = new Event('resize');
+          window.dispatchEvent(event);
+        }, 100);
+      }
+    });
+  </script>
+</body>
+</html>
